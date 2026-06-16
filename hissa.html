@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Land Share Calculation by Uttam Gupta</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f2f2f2;
+    padding:20px;
+}
+.container{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    max-width:1400px;
+    margin:auto;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:center;
+}
+th{background:#e8e8e8;}
+input{
+    width:100%;
+    padding:5px;
+    box-sizing:border-box;
+}
+button{
+    padding:10px 15px;
+    margin:5px;
+    cursor:pointer;
+}
+.add{background:green;color:white;border:none;}
+.calc{background:blue;color:white;border:none;}
+.button-area{text-align:center;margin-top:15px;}
+
+.login-box{
+    max-width:300px;
+    margin:100px auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    text-align:center;
+}
+.hidden{display:none;}
+
+@media print{
+    .button-area, .login-box {display:none;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🔒 LOGIN SCREEN -->
+<div id="loginBox" class="login-box">
+    <h3>Enter Password</h3>
+    <input type="password" id="pass">
+    <button onclick="checkPass()">Login</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="container hidden">
+
+<h2>भूमि हिस्सा कैलकुलेटर - उत्तम गुप्ता</h2>
+
+<table id="entryTable">
+<thead>
+<tr>
+<th>क्र.</th>
+<th>रकबा</th>
+<th>हिस्सा</th>
+<th>Delete</th>
+</tr>
+</thead>
+
+<tbody id="tbody">
+<tr>
+<td>1</td>
+<td><input type="number" class="rakba" oninput="calculate()"></td>
+<td><input type="text" class="hissa" placeholder="1/2" oninput="calculate()"></td>
+<td><button onclick="deleteRow(this)">X</button></td>
+</tr>
+</tbody>
+</table>
+
+<div class="button-area">
+    <button class="add" onclick="addRow()">+ Add Row</button>
+    <button class="calc" onclick="calculate()">Calculate</button>
+    <button onclick="window.print()">📄 Print / PDF</button>
+</div>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+const PASSWORD = "4514";   // 🔑 password change here
+
+function checkPass(){
+    let p = document.getElementById("pass").value;
+    if(p === PASSWORD){
+        document.getElementById("loginBox").style.display="none";
+        document.getElementById("app").classList.remove("hidden");
+    }else{
+        alert("Wrong Password");
+    }
+}
+
+function addRow(){
+    let tbody=document.getElementById("tbody");
+    let row=tbody.insertRow();
+
+    row.innerHTML=`
+        <td></td>
+        <td><input type="number" class="rakba" oninput="calculate()"></td>
+        <td><input type="text" class="hissa" placeholder="1/2" oninput="calculate()"></td>
+        <td><button onclick="deleteRow(this)">X</button></td>
+    `;
+    updateSerial();
+}
+
+function deleteRow(btn){
+    btn.parentNode.parentNode.remove();
+    updateSerial();
+    calculate();
+}
+
+function updateSerial(){
+    let rows=document.querySelectorAll("#tbody tr");
+    rows.forEach((r,i)=>r.cells[0].innerText=i+1);
+}
+
+function calculate(){
+
+    let rows=document.querySelectorAll("#tbody tr");
+
+    let html=`
+    <table>
+    <thead>
+    <tr>
+    <th>क्र.</th>
+    <th>हेक्टेयर</th>
+    <th>Ayer</th>
+    <th>बीघा</th>
+    <th>बिस्वा</th>
+    <th>वर्ग गज</th>
+    <th>वर्ग मीटर</th>
+    <th>वर्ग फीट</th>
+    </tr>
+    </thead><tbody>`;
+
+    let gH=0,gA=0,gB=0,gBi=0,gG=0,gM=0,gF=0;
+
+    rows.forEach((row,i)=>{
+
+        let r=parseFloat(row.querySelector(".rakba").value);
+        let h=row.querySelector(".hissa").value.trim();
+
+        if(isNaN(r) || !h.includes("/")) return;
+
+        let [n,d]=h.split("/").map(Number);
+        if(!n || !d) return;
+
+        let hectare = r*n/d;
+
+        let ayer=hectare*100;
+        let bigha=ayer/25.29;
+        let biswa=bigha*20;
+        let sqgaj=biswa*151.25;
+        let sqmtr=hectare*10000;
+        let sqft=sqgaj*9;
+
+        gH+=hectare;gA+=ayer;gB+=bigha;
+        gBi+=biswa;gG+=sqgaj;gM+=sqmtr;gF+=sqft;
+
+        html+=`
+        <tr>
+        <td>${i+1}</td>
+        <td>${hectare.toFixed(10)}</td>
+        <td>${ayer.toFixed(5)}</td>
+        <td>${bigha.toFixed(5)}</td>
+        <td>${biswa.toFixed(5)}</td>
+        <td>${sqgaj.toFixed(5)}</td>
+        <td>${sqmtr.toFixed(8)}</td>
+        <td>${sqft.toFixed(5)}</td>
+        </tr>`;
+    });
+
+    html+=`
+    </tbody>
+    <tfoot>
+    <tr>
+    <td>Total</td>
+    <td>${gH.toFixed(10)}</td>
+    <td>${gA.toFixed(5)}</td>
+    <td>${gB.toFixed(5)}</td>
+    <td>${gBi.toFixed(5)}</td>
+    <td>${gG.toFixed(5)}</td>
+    <td>${gM.toFixed(8)}</td>
+    <td>${gF.toFixed(5)}</td>
+    </tr>
+    </tfoot>
+    </table>`;
+
+    document.getElementById("result").innerHTML=html;
+}
+
+</script>
+
+</body>
+</html>
